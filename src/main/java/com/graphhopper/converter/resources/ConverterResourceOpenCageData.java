@@ -44,16 +44,16 @@ public class ConverterResourceOpenCageData extends AbstractConverterResource {
                            @QueryParam("point") @DefaultValue("") String point
     ) {
         limit = fixLimit(limit);
-        checkInvalidParameter(reverse, query, point);
+        String[] latLon = checkInvalidParameter(reverse, query, point);
 
         WebTarget target = jerseyClient.target(url).queryParam("limit", limit);
         if (reverse) {
-            target = target.queryParam("q", point);
+            target = target.queryParam("q", latLon[0] + "," + latLon[1]);
         } else {
             // forward geocoding request can have and additional location preference via "proximity"
             target = target.queryParam("q", query);
-            if (!point.isEmpty())
-                target = target.queryParam("proximity", point);
+            if (latLon != null)
+                target = target.queryParam("proximity", latLon[0] + "," + latLon[1]);
         }
 
         target = target.queryParam("key", key);

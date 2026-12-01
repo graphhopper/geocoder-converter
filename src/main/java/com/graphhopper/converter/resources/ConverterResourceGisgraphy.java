@@ -59,25 +59,17 @@ public class ConverterResourceGisgraphy extends AbstractConverterResource {
                            @QueryParam("reverse") @DefaultValue("false") boolean reverse,
                            @QueryParam("autocomplete") @DefaultValue("false") boolean autocomplete) {
         limit = fixLimit(limit);
-        checkParameters(query, reverse, autocomplete, point);
-
-        String lat = null;
-        String lng = null;
-        if (point != null && !point.isEmpty() && point.indexOf(",") > 0) {
-            String[] cords = point.split(",");
-            lat = cords[0];
-            lng = cords[1];
-        }
+        String[] latLon = checkParameters(query, reverse, autocomplete, point);
 
         WebTarget target;
         if (reverse) {
-            target = buildReverseGeocodingTarget(query, lat, lng, radius,
+            target = buildReverseGeocodingTarget(query, latLon, radius,
                     country, limit);
         } else if (autocomplete) {
-            target = buildAutocompleteTarget(query, lat, lng, radius, country,
+            target = buildAutocompleteTarget(query, latLon, radius, country,
                     limit);
         } else {
-            target = buildGeocodingTarget(query, lat, lng, radius, country,
+            target = buildGeocodingTarget(query, latLon, radius, country,
                     limit);
         }
 
@@ -102,17 +94,16 @@ public class ConverterResourceGisgraphy extends AbstractConverterResource {
         }
     }
 
-    private void checkParameters(String query, boolean reverse, boolean autocomplete, String point) {
-        super.checkInvalidParameter(reverse, query, point);
+    private String[] checkParameters(String query, boolean reverse, boolean autocomplete, String point) {
         if (reverse && autocomplete) {
             throw new BadRequestException("autocomplete is not available in reverse geocoding request, set reverse or autocomplete to false but not both");
         }
-
+        return super.checkInvalidParameter(reverse, query, point);
     }
 
-    private WebTarget buildGeocodingTarget(String query, String lat,
-                                           String lng, String radius, String country, int limit) {
-        WebTarget target = buildBaseTarget(lat, lng, geocodingUrl)
+    private WebTarget buildGeocodingTarget(String query, String[] latLon,
+                                           String radius, String country, int limit) {
+        WebTarget target = buildBaseTarget(latLon, geocodingUrl)
                 .queryParam(ADDRESS_PARAMETER, query);
         target = addRadiusAndCountryToTarget(radius, country, target);
         if (limit > 0) {
@@ -121,9 +112,9 @@ public class ConverterResourceGisgraphy extends AbstractConverterResource {
         return target;
     }
 
-    private WebTarget buildAutocompleteTarget(String query, String lat,
-                                              String lng, String radius, String country, int limit) {
-        WebTarget target = buildBaseTarget(lat, lng, searchURL)
+    private WebTarget buildAutocompleteTarget(String query, String[] latLon,
+                                              String radius, String country, int limit) {
+        WebTarget target = buildBaseTarget(latLon, searchURL)
                 .queryParam(SEARCH_QUERY_PARAMETER, query)
                 .queryParam("suggest", "true");
         target = addRadiusAndCountryToTarget(radius, country, target);
@@ -133,23 +124,20 @@ public class ConverterResourceGisgraphy extends AbstractConverterResource {
         return target;
     }
 
-    private WebTarget buildReverseGeocodingTarget(String query, String lat,
-                                                  String lng, String radius, String country, int limit) {
-        return buildBaseTarget(lat, lng, reverseGeocodingUrl);
+    private WebTarget buildReverseGeocodingTarget(String query, String[] latLon,
+                                                  String radius, String country, int limit) {
+        return buildBaseTarget(latLon, reverseGeocodingUrl);
     }
 
-    protected WebTarget buildBaseTarget(String lat, String lng, String URL) {
+    protected WebTarget buildBaseTarget(String[] latLon, String URL) {
         WebTarget target = jerseyClient.target(URL)
                 .queryParam(FORMAT_PARAMETER, DEFAULT_FORMAT);
 
         if (apiKey != null && !apiKey.isEmpty()) {
             target = target.queryParam(APIKEY_PARAMETER, apiKey);
         }
-        if (lat != null && !lat.isEmpty()) {
-            target = target.queryParam(LAT_PARAMETER, lat);
-        }
-        if (lng != null && !lng.isEmpty()) {
-            target = target.queryParam(LONG_PARAMETER, lng);
+        if (latLon != null) {
+            target = target.queryParam(LAT_PARAMETER, latLon[0]).queryParam(LONG_PARAMETER, latLon[1]);
         }
         return target;
     }

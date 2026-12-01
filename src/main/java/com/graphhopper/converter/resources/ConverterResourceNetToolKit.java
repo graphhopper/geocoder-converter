@@ -40,15 +40,15 @@ public class ConverterResourceNetToolKit extends AbstractConverterResource {
     public Response handle(@QueryParam("q") @DefaultValue("") String query,
                            @QueryParam("limit") @DefaultValue("5") int limit,
                            @QueryParam("reverse") @DefaultValue("false") boolean reverse,
-                           @QueryParam("point") @DefaultValue("false") String point,
+                           @QueryParam("point") @DefaultValue("") String point,
                            @QueryParam("country_code") @DefaultValue("") String countryCode,
                            @QueryParam("source") @DefaultValue("openstreetmap") String provider) {
         // TODO it seems limit is not supported from nettoolkit
         // limit = fixLimit(limit);
-        checkInvalidParameter(reverse, query, point);
+        String[] latLon = checkInvalidParameter(reverse, query, point);
         WebTarget target;
         if (reverse) {
-            target = buildReverseTarget(point);
+            target = buildReverseTarget(latLon);
         } else {
             target = buildForwardTarget(query, provider, countryCode);
         }
@@ -75,10 +75,9 @@ public class ConverterResourceNetToolKit extends AbstractConverterResource {
                 queryParam("key", apiKey);
     }
 
-    private WebTarget buildReverseTarget(String point) {
-        String[] cords = point.split(",");
-        String lat = cords[0];
-        String lon = cords[1];
+    private WebTarget buildReverseTarget(String[] latLon) {
+        String lat = latLon[0];
+        String lon = latLon[1];
         return jerseyClient.
                 target(netToolKitReverseUrl).
                 queryParam("latitude", lat).

@@ -26,26 +26,14 @@ abstract class AbstractConverterResource {
         return limit;
     }
 
-    void checkInvalidParameter(boolean reverse, String query, String point) {
+    /**
+     * @return the validated point as {lat, lon} or null if point does not contain both
+     */
+    String[] checkInvalidParameter(boolean reverse, String query, String point) {
+        String[] latLon = parsePoint(point);
         if (reverse) {
-            if (point == null || point.trim().isEmpty()) {
-                throw new BadRequestException("When setting reverse=true you have to pass the point parameter");
-            }
-            String[] cords = point.split(",");
-            if (cords.length != 2) {
-                throw new BadRequestException("You have to pass the point in the format \"lat,lon\"");
-            }
-            double lat;
-            double lon;
-            try {
-                lat = Double.parseDouble(cords[0]);
-                lon = Double.parseDouble(cords[1]);
-            } catch (RuntimeException e) {
-                throw new BadRequestException("The coordinates of point need to be valid numbers");
-            }
-            if (Double.isNaN(lat) || Double.isNaN(lon) || lon < -180 || lon > 180 || lat < -90 || lat > 90) {
-                throw new BadRequestException("The coordinates of point need to be valid coordinates");
-            }
+            if (latLon == null)
+                throw new BadRequestException("When setting reverse=true you have to pass the point parameter in the format \"lat,lon\"");
         } else {
             if (query == null || query.trim().isEmpty()) {
                 throw new BadRequestException("q cannot be empty");
@@ -57,6 +45,28 @@ abstract class AbstractConverterResource {
                 throw new BadRequestException("q cannot be longer than 200 characters");
             }
         }
+        return latLon;
+    }
+
+    static String[] parsePoint(String point) {
+        if (point == null)
+            return null;
+        String[] cords = point.split(",", -1);
+        if (cords.length > 2)
+            throw new BadRequestException("You have to pass the point in the format \"lat,lon\"");
+        if (cords.length < 2 || cords[0].trim().isEmpty() || cords[1].trim().isEmpty())
+            return null;
+        String latStr = cords[0].trim(), lonStr = cords[1].trim();
+        double lat, lon;
+        try {
+            lat = Double.parseDouble(latStr);
+            lon = Double.parseDouble(lonStr);
+        } catch (RuntimeException e) {
+            throw new BadRequestException("The coordinates of point need to be valid numbers");
+        }
+        if (Double.isNaN(lat) || Double.isNaN(lon) || lon < -180 || lon > 180 || lat < -90 || lat > 90)
+            throw new BadRequestException("The coordinates of point need to be valid coordinates");
+        return new String[]{latStr, lonStr};
     }
 
     public static boolean isValid(String input, String allowedSpecialChars) {

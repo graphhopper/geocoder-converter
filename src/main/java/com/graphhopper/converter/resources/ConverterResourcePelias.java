@@ -36,11 +36,11 @@ public class ConverterResourcePelias extends AbstractConverterResource {
                            @QueryParam("point") @DefaultValue("") String point
     ) {
         limit = fixLimit(limit);
-        checkInvalidParameter(reverse, query, point);
+        String[] latLon = checkInvalidParameter(reverse, query, point);
 
         WebTarget target;
         if (reverse) {
-            target = buildReverseTarget(point);
+            target = buildReverseTarget(latLon);
         } else {
             target = buildForwardTarget(query);
         }
@@ -75,10 +75,9 @@ public class ConverterResourcePelias extends AbstractConverterResource {
                 queryParam("text", query);
     }
 
-    private WebTarget buildReverseTarget(String point) {
-        String[] cords = point.split(",");
-        String lat = cords[0];
-        String lon = cords[1];
+    private WebTarget buildReverseTarget(String[] latLon) {
+        String lat = latLon[0];
+        String lon = latLon[1];
         return jerseyClient.
                 target(this.url + "reverse").
                 queryParam("point.lat", lat).

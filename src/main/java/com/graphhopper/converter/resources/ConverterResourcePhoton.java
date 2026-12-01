@@ -49,7 +49,7 @@ public class ConverterResourcePhoton extends AbstractConverterResource {
         // a single geometry can be several MB
         if (geometry)
             limit = Math.min(limit, 5);
-        checkInvalidParameter(reverse, query, point);
+        String[] latLon = checkInvalidParameter(reverse, query, point);
 
         if (query.length() > 300)
             throw new BadRequestException("q parameter cannot be longer than 300 characters");
@@ -67,12 +67,8 @@ public class ConverterResourcePhoton extends AbstractConverterResource {
 
         target = target.queryParam("limit", limit);
 
-        if (!point.isEmpty()) {
-            String[] cords = point.split(",");
-            String lat = cords[0];
-            String lon = cords[1];
-            target = target.queryParam("lat", lat).queryParam("lon", lon);
-        }
+        if (latLon != null)
+            target = target.queryParam("lat", latLon[0]).queryParam("lon", latLon[1]);
 
         if (!locale.isEmpty()) {
             if (!supportedLanguages.contains(locale))
