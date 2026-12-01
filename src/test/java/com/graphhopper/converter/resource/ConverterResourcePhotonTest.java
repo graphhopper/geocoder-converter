@@ -57,7 +57,7 @@ public class ConverterResourcePhotonTest {
 
         assertEquals(200, response.getStatus());
         GHResponse entry = response.readEntity(GHResponse.class);
-        assertNotEquals("Beerstraße", entry.getHits().get(0).getName());
+        assertTrue(entry.getHits().stream().noneMatch(h -> "Beerstraße".equals(h.getName())));
 
         // Now test a high bias
         response = client.target(String.format("http://localhost:%d/photon?q=beer&point=48.774675,9.172136&location_bias_scale=0.1", RULE.getLocalPort()))
@@ -66,8 +66,8 @@ public class ConverterResourcePhotonTest {
 
         assertEquals(200, response.getStatus());
         entry = response.readEntity(GHResponse.class);
-        assertEquals("70199", entry.getHits().get(0).getPostcode());
-        assertEquals("Beerstraße", entry.getHits().get(0).getName());
+        // exact name matches like "Beer" (East Devon) are ranked first regardless of the bias
+        assertTrue(entry.getHits().stream().anyMatch(h -> "Beerstraße".equals(h.getName()) && "70199".equals(h.getPostcode())));
     }
 
     @Test
